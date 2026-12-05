@@ -9,8 +9,6 @@
   h1{font-size:28px;margin:0 0 4px}
   h2{font-size:19px;margin:32px 0 6px}
   p{margin:0 0 16px;color:#666;font-size:15px}
-  label.n{display:block;font-size:15px;margin-bottom:4px}
-  #myname{font:inherit;width:100%;max-width:280px;padding:8px 10px;border:1px solid #bbb;border-radius:6px}
   ul{list-style:none;margin:0;padding:0}
   li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #eee}
   input[type=checkbox]{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:#222;cursor:pointer}
@@ -25,11 +23,9 @@
 </head>
 <body>
 
-<h1>מתנות לאולי – יום הולדת שנתיים</h1>
+<h1 id="title">מתנות לאולי – יום הולדת שנתיים</h1>
 <p>מסמנים ✓ ליד מה שקונים, וכולם יראו שזה כבר נלקח.</p>
 
-<label class="n" for="myname">השם שלך (לא חובה)</label>
-<input id="myname" maxlength="40" autocomplete="name">
 <div id="msg"></div>
 
 <h2>כלי נגינה</h2>
@@ -60,7 +56,6 @@ const ITEMS = [
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const nameInput = $("#myname");
 const msg = (t) => { $("#msg").textContent = t; };
 let claims = {}, busy = false;
 let token = "";
@@ -70,18 +65,15 @@ if (!/^[a-z0-9]{8,40}$/.test(token)) {
   try { localStorage.setItem("oliToken", token); } catch {}
 }
 
-try { nameInput.value = localStorage.getItem("oliName") || ""; } catch {}
-nameInput.addEventListener("input", () => { try { localStorage.setItem("oliName", nameInput.value.trim()); } catch {} msg(""); render(); });
-const me = () => nameInput.value.trim();
 
 function render() {
   for (const cat of ["music", "food"]) {
     $("#" + cat).innerHTML = ITEMS.filter((i) => i[1] === cat).map(([id, , name, store, price, links]) => {
       const c = claims[id], mine = !!(c && c.mine);
-      const info = [esc(store), price && esc(price), ...links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`)].filter(Boolean).join(" · ");
+      const info = [esc(store), ...links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`)].filter(Boolean).join(" · ");
       return `<li class="${c ? "done" : ""}">
         <input type="checkbox" id="b-${id}" data-id="${id}"${c ? " checked" : ""}${c && !mine ? " disabled" : ""}>
-        <div class="t"><label for="b-${id}"><bdi>${esc(name)}</bdi></label>${c ? `<span class="who">– <bdi>${mine ? "סימנת" : c.name ? esc(c.name) : "נלקח"}</bdi></span>` : ""}<div class="s">${info}</div></div>
+        <div class="t"><label for="b-${id}"><bdi>${esc(name)}</bdi></label>${c ? `<span class="who">– <bdi>${mine ? "סימנת" : "נלקח"}</bdi></span>` : ""}<div class="s">${info}</div></div>
       </li>`;
     }).join("");
   }
@@ -100,7 +92,7 @@ async function refresh() {
 async function post(action, id) {
   busy = true;
   try {
-    const d = await (await fetch(API, { method: "POST", body: JSON.stringify({ action, id, name: me(), token }) })).json();
+    const d = await (await fetch(API, { method: "POST", body: JSON.stringify({ action, id, token }) })).json();
     if (d.claims) claims = d.claims;
     return d.code || 0;
   } catch { return 0; } finally { busy = false; render(); }
@@ -114,6 +106,13 @@ document.addEventListener("change", async (e) => {
   const s = await post(box.checked ? "claim" : "release", box.dataset.id);
   msg(s === 200 ? "" : s === 409 ? "מישהו אחר כבר סימן את זה." : "משהו השתבש, נסו שוב.");
 });
+
+// כותרת בצבעים מתחלפים
+{
+  const COLORS = ["#1a5fb4", "#d62828", "#2b9348", "#7b2cbf", "#e5489c", "#f08a24"];
+  const h = $("#title"); let i = 0;
+  h.innerHTML = [...h.textContent].map((ch) => ch.trim() ? `<span style="color:${COLORS[i++ % COLORS.length]}">${esc(ch)}</span>` : ch).join("");
+}
 
 render();
 refresh();
