@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מתנות לאולי</title>
+<style>
+  body{margin:0 auto;max-width:640px;padding:32px 20px 60px;font:17px/1.5 Arial,"Helvetica Neue",sans-serif;color:#222;background:#fff}
+  h1{font-size:28px;margin:0 0 4px}
+  h2{font-size:19px;margin:32px 0 6px}
+  p{margin:0 0 16px;color:#666;font-size:15px}
+  label.n{display:block;font-size:15px;margin-bottom:4px}
+  #myname{font:inherit;width:100%;max-width:280px;padding:8px 10px;border:1px solid #bbb;border-radius:6px}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #eee}
+  input[type=checkbox]{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:#222;cursor:pointer}
+  .t{flex:1}
+  .t label{cursor:pointer}
+  .s{font-size:14px;color:#888}
+  .s a{color:#1a5fb4}
+  .who{font-size:14px;color:#888;margin-inline-start:6px}
+  li.done label{text-decoration:line-through;color:#999}
+  #msg{min-height:22px;font-size:14px;color:#b3261e;margin-top:10px}
+</style>
+</head>
+<body>
+
+<h1>מתנות לאולי – יום הולדת שנתיים</h1>
+<p>מסמנים ✓ ליד מה שקונים, והשם שלכם יופיע ליד הפריט.</p>
+
+<label class="n" for="myname">השם שלך</label>
+<input id="myname" maxlength="40" autocomplete="name">
+<div id="msg"></div>
+
+<h2>כלי נגינה</h2>
+<ul id="music"></ul>
+
+<h2>צעצועי עץ – אוכל ומטבח</h2>
+<ul id="food"></ul>
+
+<script>
+{
+// ← כאן מדביקים את כתובת ה-Web App מ-Google Apps Script (מסתיימת ב-/exec)
+const API = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
+
+const ITEMS = [
+  ["m1","music","אקורדיון לילדים – כחול","Toysim","",[["קישור","https://toysim.co.il/product/accordion-for-kids-blue/"]]],
+  ["m2","music","תופי עץ (בוחרים אחת מהשתיים)","Toysim / Marioneta","",[["אפשרות א׳","https://toysim.co.il/product/wood-instrument-drum/"],["אפשרות ב׳","https://www.marioneta.co.il/products/%D7%9B%D7%9C%D7%99-%D7%A0%D7%92%D7%99%D7%A0%D7%94-%D7%AA%D7%95%D7%A3-%D7%9E%D7%90%D7%95%D7%99%D7%99%D7%A8-%D7%9E%D7%A2%D7%A5"]]],
+  ["m3","music","מערכת תופים אלקטרונית – Donner EC6702 DED20","סופר-פארם","",[["קישור","https://shop.super-pharm.co.il/creating-and-hobbies/musical-instruments/drums-and-percussion/electronic-drums/%D7%9E%D7%A2%D7%A8%D7%9B%D7%AA-%D7%A4%D7%93%D7%99%D7%9D-%D7%90%D7%9C%D7%A7%D7%98%D7%A8%D7%95%D7%A0%D7%99%D7%99%D7%9D-EC6702-DED20-%D7%9E%D7%91%D7%99%D7%AA-DONNER/p/mp-00677278?offer=52126936"]]],
+  ["m4","music","משולש קטן – 12 ס״מ","Halilit Expo","",[["קישור","https://www.halilit.com/items/446104-%D7%9E%D7%A9%D7%95%D7%9C%D7%A9-%D7%A7%D7%98%D7%9F-12-%D7%A1-%D7%9E-halilit-expo"]]],
+  ["m5","music","Melodee Bells – פעמוני תה","Marom Music","",[["קישור","https://www.marom-music.com/shop/drums-perc/percussion/melodee-bells/"]]],
+  ["m6","music","משרוקית ציפור","Kalimba","",[["קישור","https://www.kalimba.co.il/%D7%9B%D7%9C%D7%99%D7%9D/p/175/%D7%9E%D7%A9%D7%A8%D7%95%D7%A7%D7%99%D7%AA-%D7%A6%D7%99%D7%A4%D7%95%D7%A8"]]],
+  ["m7","music","טמבורין חצי ירח ללא עור – Maxtone PTC81","כלי זמר","",[["קישור","https://www.kley-zemer.co.il/%D7%98%D7%9E%D7%91%D7%95%D7%A8%D7%99%D7%9F_%D7%97%D7%A6%D7%99_%D7%99%D7%A8%D7%97_%D7%9C%D7%9C%D7%90_%D7%A2%D7%95%D7%A8_maxtone_ptc81"]]],
+  ["f1","food","סט לחם – Plan Toys","ענטל","₪169",[["קישור","https://www.antal.co.il/product/10299"]]],
+  ["f2","food","סט גלידות – Lelin","ענטל","₪120",[["קישור","https://www.antal.co.il/product/11790"]]],
+  ["f3","food","סט ארוחת בוקר – Lelin","ענטל","₪99",[["קישור","https://www.antal.co.il/product/12102"]]],
+  ["f4","food","מגש ארוחת בוקר מעץ – Plan Toys","ענטל","₪135",[["קישור","https://www.antal.co.il/product/7348"]]],
+  ["f5","food","סט אוכל ושתייה מעץ – Plan Toys","ענטל","₪115",[["קישור","https://www.antal.co.il/product/7536"]]],
+];
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nameInput = $("#myname");
+const msg = (t) => { $("#msg").textContent = t; };
+let claims = {}, busy = false;
+
+try { nameInput.value = localStorage.getItem("oliName") || ""; } catch {}
+nameInput.addEventListener("input", () => { try { localStorage.setItem("oliName", nameInput.value.trim()); } catch {} msg(""); render(); });
+const me = () => nameInput.value.trim();
+
+function render() {
+  for (const cat of ["music", "food"]) {
+    $("#" + cat).innerHTML = ITEMS.filter((i) => i[1] === cat).map(([id, , name, store, price, links]) => {
+      const c = claims[id], mine = !!(c && c.name === me());
+      const info = [esc(store), price && esc(price), ...links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`)].filter(Boolean).join(" · ");
+      return `<li class="${c ? "done" : ""}">
+        <input type="checkbox" id="b-${id}" data-id="${id}"${c ? " checked" : ""}${c && !mine ? " disabled" : ""}>
+        <div class="t"><label for="b-${id}"><bdi>${esc(name)}</bdi></label>${c ? `<span class="who">– <bdi>${esc(c.name)}</bdi></span>` : ""}<div class="s">${info}</div></div>
+      </li>`;
+    }).join("");
+  }
+}
+
+const connected = API.startsWith("https://script.google.com/");
+
+async function refresh() {
+  if (!connected) { msg("הדף עוד לא מחובר לשמירה (צריך להדביק את כתובת ה-Apps Script בקוד)."); return; }
+  try {
+    const d = await (await fetch(API + "?t=" + Date.now())).json();
+    if (d && d.claims) { claims = d.claims; if (!busy) render(); }
+  } catch {}
+}
+
+async function post(action, id) {
+  busy = true;
+  try {
+    const d = await (await fetch(API, { method: "POST", body: JSON.stringify({ action, id, name: me() }) })).json();
+    if (d.claims) claims = d.claims;
+    return d.code || 0;
+  } catch { return 0; } finally { busy = false; render(); }
+}
+
+document.addEventListener("change", async (e) => {
+  const box = e.target.closest("input[type=checkbox]");
+  if (!box) return;
+  if (!connected) { box.checked = !box.checked; return; }
+  if (!me()) { box.checked = false; nameInput.focus(); msg("קודם כותבים שם למעלה 🙂"); return; }
+  box.disabled = true;
+  const s = await post(box.checked ? "claim" : "release", box.dataset.id);
+  msg(s === 200 ? "" : s === 409 ? "מישהו אחר כבר סימן את זה." : "משהו השתבש, נסו שוב.");
+});
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+}
+</script>
+</body>
+</html>
