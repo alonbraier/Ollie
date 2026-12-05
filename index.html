@@ -26,9 +26,9 @@
 <body>
 
 <h1>מתנות לאולי – יום הולדת שנתיים</h1>
-<p>מסמנים ✓ ליד מה שקונים, והשם שלכם יופיע ליד הפריט.</p>
+<p>מסמנים ✓ ליד מה שקונים, וכולם יראו שזה כבר נלקח.</p>
 
-<label class="n" for="myname">השם שלך</label>
+<label class="n" for="myname">השם שלך (לא חובה)</label>
 <input id="myname" maxlength="40" autocomplete="name">
 <div id="msg"></div>
 
@@ -63,6 +63,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;"
 const nameInput = $("#myname");
 const msg = (t) => { $("#msg").textContent = t; };
 let claims = {}, busy = false;
+let token = "";
+try { token = localStorage.getItem("oliToken") || ""; } catch {}
+if (!/^[a-z0-9]{8,40}$/.test(token)) {
+  token = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
+  try { localStorage.setItem("oliToken", token); } catch {}
+}
 
 try { nameInput.value = localStorage.getItem("oliName") || ""; } catch {}
 nameInput.addEventListener("input", () => { try { localStorage.setItem("oliName", nameInput.value.trim()); } catch {} msg(""); render(); });
@@ -71,11 +77,11 @@ const me = () => nameInput.value.trim();
 function render() {
   for (const cat of ["music", "food"]) {
     $("#" + cat).innerHTML = ITEMS.filter((i) => i[1] === cat).map(([id, , name, store, price, links]) => {
-      const c = claims[id], mine = !!(c && c.name === me());
+      const c = claims[id], mine = !!(c && c.mine);
       const info = [esc(store), price && esc(price), ...links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`)].filter(Boolean).join(" · ");
       return `<li class="${c ? "done" : ""}">
         <input type="checkbox" id="b-${id}" data-id="${id}"${c ? " checked" : ""}${c && !mine ? " disabled" : ""}>
-        <div class="t"><label for="b-${id}"><bdi>${esc(name)}</bdi></label>${c ? `<span class="who">– <bdi>${esc(c.name)}</bdi></span>` : ""}<div class="s">${info}</div></div>
+        <div class="t"><label for="b-${id}"><bdi>${esc(name)}</bdi></label>${c ? `<span class="who">– <bdi>${mine ? "סימנת" : c.name ? esc(c.name) : "נלקח"}</bdi></span>` : ""}<div class="s">${info}</div></div>
       </li>`;
     }).join("");
   }
@@ -86,7 +92,7 @@ const connected = API.startsWith("https://script.google.com/");
 async function refresh() {
   if (!connected) { msg("הדף עוד לא מחובר לשמירה (צריך להדביק את כתובת ה-Apps Script בקוד)."); return; }
   try {
-    const d = await (await fetch(API + "?t=" + Date.now())).json();
+    const d = await (await fetch(API + "?token=" + token + "&t=" + Date.now())).json();
     if (d && d.claims) { claims = d.claims; if (!busy) render(); }
   } catch {}
 }
@@ -94,7 +100,7 @@ async function refresh() {
 async function post(action, id) {
   busy = true;
   try {
-    const d = await (await fetch(API, { method: "POST", body: JSON.stringify({ action, id, name: me() }) })).json();
+    const d = await (await fetch(API, { method: "POST", body: JSON.stringify({ action, id, name: me(), token }) })).json();
     if (d.claims) claims = d.claims;
     return d.code || 0;
   } catch { return 0; } finally { busy = false; render(); }
@@ -104,7 +110,6 @@ document.addEventListener("change", async (e) => {
   const box = e.target.closest("input[type=checkbox]");
   if (!box) return;
   if (!connected) { box.checked = !box.checked; return; }
-  if (!me()) { box.checked = false; nameInput.focus(); msg("קודם כותבים שם למעלה 🙂"); return; }
   box.disabled = true;
   const s = await post(box.checked ? "claim" : "release", box.dataset.id);
   msg(s === 200 ? "" : s === 409 ? "מישהו אחר כבר סימן את זה." : "משהו השתבש, נסו שוב.");
